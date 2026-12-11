@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="topbar"><div class="ctrl"><button id="music">🎵</button><button id="sound">🔊</button></div></div>
 <main>
   <div class="hero">
     <h1>🎒 1학년 놀이터</h1>
@@ -15,15 +16,43 @@
   </div>
   <div class="big-cards">
     <a class="big-card math" href="math.html">
-      <span class="emo">🔢</span>수학 놀이
-      <small>세기, 더하기, 빼기, 10 만들기</small>
+      <span class="emo">🧮</span>수학 놀이
+      <small>세기, 더하기, 빼기, 모으기</small>
     </a>
     <a class="big-card kor" href="korean.html">
-      <span class="emo">🔤</span>한글 놀이
+      <span class="hangul">가나다</span>한글 놀이
       <small>낱말, 첫 글자, 글자 만들기</small>
     </a>
   </div>
+  <section class="me" id="me"></section>
 </main>
 <footer>설치, 로그인, 광고 없이 바로 해요. 소리는 기기 설정을 따라요.</footer>
+<script src="game.js"></script>
+<script>
+initControls();
+function paintMe() {
+  const p = prog();
+  const nt = nextTitle(p.stars);
+  const prevN = [...TITLES].reverse().find(([n]) => n <= p.stars)[0];
+  const pct = nt ? Math.round(((p.stars - prevN) / (nt[0] - prevN)) * 100) : 100;
+  const levels = Object.values(p.modes).reduce((s, m) => s + (m.level || 1) - 1, 0);
+  document.getElementById('me').innerHTML = `
+    <div class="title">${p.name ? esc(p.name) + '의 칭호: ' : '내 칭호: '}${titleOf(p.stars)}</div>
+    <div class="meta">모은 별 ⭐ ${p.stars}개 · 올린 레벨 ${levels}개 · 스티커 ${p.stickers.length}/${STICKERS.length}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="meta">${nt ? `별 ${nt[0] - p.stars}개 더 모으면 <b>${nt[1]}</b>` : '가장 높은 칭호예요!'}</div>
+    <div class="name-row"><input id="nm" maxlength="8" placeholder="내 이름" value="${esc(p.name)}"><button id="sv">이름 저장</button></div>
+    <h3>📒 스티커북 <small style="opacity:.6">별 3개를 받으면 1장씩</small></h3>
+    <div class="book">${STICKERS.map(s => p.stickers.includes(s) ? `<span class="got">${s}</span>` : '<span class="empty">?</span>').join('')}</div>`;
+  document.getElementById('sv').onclick = () => {
+    const q = prog();
+    q.name = document.getElementById('nm').value.trim();
+    saveProg(q);
+    speak(q.name ? `안녕, ${q.name}!` : '이름을 지웠어요');
+    paintMe();
+  };
+}
+paintMe();
+</script>
 </body>
 </html>

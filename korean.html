@@ -8,9 +8,9 @@
 </head>
 <body>
 <header>
-  <a href="index.html">🏠 처음</a>
-  <h1>🔤 한글 놀이</h1>
-  <button id="sound">🔊 소리</button>
+  <a href="index.html">🏠</a>
+  <h1>📝 한글 놀이</h1>
+  <div class="ctrl"><button id="music">🎵</button><button id="sound">🔊</button></div>
 </header>
 <main></main>
 <footer>정답을 누르면 다음 문제로 넘어가요</footer>
@@ -35,86 +35,107 @@ function others(word, k) {
   return shuffle(WORDS.filter(w => w[0] !== word[0])).slice(0, k);
 }
 
-// 받침 없는 글자 만들기: 첫소리 + 가운데소리
+// 글자 만들기: 첫소리 + 가운데소리 (+ 받침)
 const CHO = [['ㄱ', 0], ['ㄴ', 2], ['ㄷ', 3], ['ㄹ', 5], ['ㅁ', 6], ['ㅂ', 7], ['ㅅ', 9],
              ['ㅇ', 11], ['ㅈ', 12], ['ㅊ', 14], ['ㅋ', 15], ['ㅌ', 16], ['ㅍ', 17], ['ㅎ', 18]];
 const JUNG = [['ㅏ', 0], ['ㅑ', 2], ['ㅓ', 4], ['ㅕ', 6], ['ㅗ', 8], ['ㅛ', 12],
               ['ㅜ', 13], ['ㅠ', 17], ['ㅡ', 18], ['ㅣ', 20]];
-const syl = (c, j) => String.fromCharCode(0xAC00 + (c * 21 + j) * 28);
+const JONG = [['ㄱ', 1], ['ㄴ', 4], ['ㄹ', 8], ['ㅁ', 16], ['ㅂ', 17], ['ㅇ', 21]];
+const EASY_CHO = CHO.slice(0, 7), EASY_JUNG = JUNG.filter(j => 'ㅏㅓㅗㅜㅡㅣ'.includes(j[0]));
+const syl = (c, j, k = 0) => String.fromCharCode(0xAC00 + (c * 21 + j) * 28 + k);
+
+function wordChoices(w, k, sameLen) {
+  let pool = WORDS.filter(x => x[0] !== w[0]);
+  if (sameLen) {
+    const same = pool.filter(x => x[0].length === w[0].length);
+    if (same.length >= k) pool = same;
+  }
+  return shuffle([w, ...shuffle(pool).slice(0, k)]);
+}
 
 const modes = [
   {
-    id: 'pic2word', name: '그림 보고 낱말', emo: '🖼️', hint: '알맞은 낱말 고르기',
-    make() {
+    id: 'pic2word', name: '그림 보고 낱말', emo: '🖼️',
+    levels: ['보기 2개', '보기 3개', '글자 수가 같은 보기 4개'],
+    make(lv) {
       const w = pick(WORDS);
-      const ch = shuffle([w, ...others(w, 2)]);
+      const ch = wordChoices(w, lv, lv === 3);
       return {
         html: `<div class="ask">이것은 무엇일까요?</div><div class="pic">${w[1]}</div>`,
         say: '이것은 무엇일까요?',
         choices: ch.map(x => ({ label: x[0], value: x[0] })),
         answer: w[0],
-        layout: 'words',
-        onRight: `${w[0]}! 잘했어요!`,
+        layout: lv === 1 ? 'words two' : 'words',
+        onRight: `${w[0]}!`,
       };
     },
   },
   {
-    id: 'word2pic', name: '낱말 읽고 그림', emo: '📖', hint: '읽고 그림 찾기',
-    make() {
+    id: 'word2pic', name: '낱말 읽고 그림', emo: '📖',
+    levels: ['보기 2개', '보기 3개', '보기 4개'],
+    make(lv) {
       const w = pick(WORDS);
-      const ch = shuffle([w, ...others(w, 3)]);
+      const ch = wordChoices(w, lv, false);
       return {
         html: `<div class="ask">낱말을 읽고 그림을 찾아요</div><div class="word">${w[0]}</div>`,
         say: '',
         choices: ch.map(x => ({ label: x[1], value: x[0] })),
         answer: w[0],
-        layout: 'pics',
+        layout: lv === 1 ? 'pics two' : 'pics',
         onRight: `${w[0]}! 잘 읽었어요!`,
       };
     },
   },
   {
-    id: 'first', name: '첫 글자 찾기', emo: '🔍', hint: '낱말의 첫 글자',
-    make() {
+    id: 'first', name: '첫 글자, 끝 글자', emo: '🔍',
+    levels: ['첫 글자 (보기 3개)', '첫 글자 (보기 4개)', '끝 글자 찾기'],
+    make(lv) {
       const w = pick(WORDS.filter(x => x[0].length >= 2));
-      const first = w[0][0];
-      const pool = shuffle([...new Set(WORDS.map(x => x[0][0]))].filter(c => c !== first)).slice(0, 3);
+      const last = lv === 3;
+      const target = last ? w[0][w[0].length - 1] : w[0][0];
+      const all = [...new Set(WORDS.map(x => (last ? x[0][x[0].length - 1] : x[0][0])))].filter(c => c !== target);
+      const pool = shuffle(all).slice(0, lv === 1 ? 2 : 3);
+      const blanks = '○'.repeat(w[0].length - 1);
       return {
-        html: `<div class="ask">첫 글자는 무엇일까요?</div><div class="pic">${w[1]}</div>
-               <div class="word">? ${'○'.repeat(w[0].length - 1)}</div>`,
-        say: `${w[0]}의 첫 글자는 무엇일까요?`,
-        choices: shuffle([first, ...pool]).map(c => ({ label: c, value: c })),
-        answer: first,
-        onRight: `${first}! ${w[0]}! 잘했어요!`,
+        html: `<div class="ask">${last ? '끝' : '첫'} 글자는 무엇일까요?</div><div class="pic">${w[1]}</div>
+               <div class="word">${last ? blanks + ' ?' : '? ' + blanks}</div>`,
+        say: `${w[0]}의 ${last ? '끝' : '첫'} 글자는 무엇일까요?`,
+        choices: shuffle([target, ...pool]).map(c => ({ label: c, value: c })),
+        answer: target,
+        onRight: `${target}! ${w[0]}!`,
       };
     },
   },
   {
-    id: 'make', name: '글자 만들기', emo: '🧩', hint: 'ㄱ + ㅏ = 가',
-    make() {
-      const c = pick(CHO), j = pick(JUNG);
-      const ans = syl(c[1], j[1]);
+    id: 'make', name: '글자 만들기', emo: '🧩',
+    levels: ['ㄱ + ㅏ = 가 (쉬운 글자)', '모든 자음과 모음', '받침 있는 글자'],
+    make(lv) {
+      const cs = lv === 1 ? EASY_CHO : CHO, js = lv === 1 ? EASY_JUNG : JUNG;
+      const c = pick(cs), j = pick(js), k = lv === 3 ? pick(JONG) : null;
+      const ans = syl(c[1], j[1], k ? k[1] : 0);
       const set = new Set([ans]);
-      // 헷갈리기 쉬운 오답: 같은 첫소리 다른 모음, 다른 첫소리 같은 모음
-      while (set.size < 4) {
+      // 헷갈리기 쉬운 오답: 하나만 바꾼 글자
+      let guard = 0;
+      while (set.size < 4 && guard++ < 100) {
         const r = Math.random();
-        const cc = r < 0.5 ? c : pick(CHO);
-        const jj = r < 0.5 ? pick(JUNG) : (Math.random() < 0.7 ? j : pick(JUNG));
-        set.add(syl(cc[1], jj[1]));
+        const cc = r < 0.34 ? pick(cs) : c;
+        const jj = r >= 0.34 && r < 0.67 ? pick(js) : j;
+        const kk = k ? (r >= 0.67 ? pick(JONG) : k) : null;
+        set.add(syl(cc[1], jj[1], kk ? kk[1] : 0));
       }
+      const parts = k ? `${c[0]} + ${j[0]} + ${k[0]}` : `${c[0]} + ${j[0]}`;
       return {
-        html: `<div class="ask">합치면 어떤 글자가 될까요?</div>
-               <div class="eq">${c[0]} + ${j[0]} = ?</div>`,
+        html: `<div class="ask">합치면 어떤 글자가 될까요?</div><div class="eq">${parts} = ?</div>`,
         say: '합치면 어떤 글자가 될까요?',
         choices: shuffle([...set]).map(s => ({ label: s, value: s })),
         answer: ans,
-        onRight: `${ans}! 잘했어요!`,
+        onRight: `${ans}!`,
       };
     },
   },
 ];
 
-setupGame({ modes, cheerEmojis: ['⭐', '🎉', '📚', '🌟', '✏️'] });
+setupGame({ page: 'korean', pageName: '한글 놀이', modes, cheerEmojis: ['⭐', '🎉', '📚', '🌟', '✏️'] });
 </script>
 </body>
 </html>

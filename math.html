@@ -8,9 +8,9 @@
 </head>
 <body>
 <header>
-  <a href="index.html">🏠 처음</a>
-  <h1>🔢 수학 놀이</h1>
-  <button id="sound">🔊 소리</button>
+  <a href="index.html">🏠</a>
+  <h1>🧮 수학 놀이</h1>
+  <div class="ctrl"><button id="music">🎵</button><button id="sound">🔊</button></div>
 </header>
 <main></main>
 <footer>정답을 누르면 다음 문제로 넘어가요</footer>
@@ -22,6 +22,7 @@ function objs(n, emo, gone = 0) {
   let s = '';
   for (let i = 0; i < n; i++) {
     s += `<span class="${i >= n - gone ? 'gone' : ''}">${emo}</span>`;
+    if ((i + 1) % 10 === 0 && i + 1 < n) s += '<span class="br"></span>';
   }
   return s;
 }
@@ -31,67 +32,100 @@ function numChoices(answer, min, max) {
 
 const modes = [
   {
-    id: 'count', name: '세어 보기', emo: '🍎', hint: '몇 개일까요?',
-    make() {
-      const n = rand(1, 10), emo = pick(THINGS);
+    id: 'count', name: '세어 보기', emo: '🍎',
+    levels: ['1부터 5까지', '1부터 10까지', '11부터 20까지'],
+    make(lv) {
+      const n = lv === 1 ? rand(1, 5) : lv === 2 ? rand(1, 10) : rand(11, 20);
+      const emo = pick(THINGS);
       return {
-        html: `<div class="ask">몇 개일까요?</div><div class="objs">${objs(n, emo)}</div>`,
+        html: `<div class="ask">몇 개일까요?</div><div class="objs ${n > 10 ? 'small' : ''}">${objs(n, emo)}</div>`,
         say: '몇 개일까요?',
-        choices: numChoices(n, 1, 10),
+        choices: numChoices(n, 1, lv === 3 ? 20 : lv === 2 ? 10 : 6),
         answer: n,
         onRight: `${n}개! 잘했어요!`,
       };
     },
   },
   {
-    id: 'add', name: '더하기', emo: '➕', hint: '합이 10까지',
-    make() {
-      const a = rand(1, 8), b = rand(1, 9 - a + 1), emo = pick(THINGS);
-      const s = a + b;
+    id: 'add', name: '더하기', emo: '➕',
+    levels: ['합이 5까지', '합이 10까지', '받아올림이 있는 더하기', '두 자리 수 더하기'],
+    make(lv) {
+      let a, b;
+      if (lv === 1) { a = rand(1, 4); b = rand(1, 5 - a); }
+      else if (lv === 2) { a = rand(1, 9); b = rand(1, 10 - a); }
+      else if (lv === 3) { do { a = rand(2, 9); b = rand(2, 9); } while (a + b < 11); }
+      else { a = rand(1, 8) * 10 + rand(0, 8); b = rand(1, 9 - (a % 10)); }
+      const s = a + b, emo = pick(THINGS);
+      const pics = lv <= 3 ? `<div class="objs ${s > 10 ? 'small' : ''}">${objs(a, emo)}<span class="gap"></span>${objs(b, emo)}</div>` : '';
       return {
-        html: `<div class="eq">${a} + ${b} = ?</div>
-               <div class="objs">${objs(a, emo)}<span class="gap"></span>${objs(b, emo)}</div>`,
+        html: `<div class="eq">${a} + ${b} = ?</div>${pics}`,
         say: `${a} 더하기 ${b}는?`,
-        choices: numChoices(s, 0, 10),
+        choices: numChoices(s, 0, lv === 4 ? 99 : 18),
         answer: s,
-        onRight: `${a} 더하기 ${b}는 ${s}! 잘했어요!`,
+        onRight: `${a} 더하기 ${b}는 ${s}!`,
       };
     },
   },
   {
-    id: 'sub', name: '빼기', emo: '➖', hint: '10까지의 수',
-    make() {
-      const a = rand(2, 10), b = rand(1, a - 1), emo = pick(THINGS);
-      const s = a - b;
+    id: 'sub', name: '빼기', emo: '➖',
+    levels: ['5까지의 수', '10까지의 수', '받아내림이 있는 빼기', '두 자리 수 빼기'],
+    make(lv) {
+      let a, b;
+      if (lv === 1) { a = rand(2, 5); b = rand(1, a - 1); }
+      else if (lv === 2) { a = rand(2, 10); b = rand(1, a - 1); }
+      else if (lv === 3) { do { a = rand(11, 18); b = rand(2, 9); } while (a % 10 >= b || a - b < 1); }
+      else { do { a = rand(11, 99); } while (a % 10 === 0); b = rand(1, a % 10); }
+      const s = a - b, emo = pick(THINGS);
+      const pics = lv <= 3 ? `<div class="objs ${a > 10 ? 'small' : ''}">${objs(a, emo, b)}</div>` : '';
       return {
-        html: `<div class="eq">${a} − ${b} = ?</div><div class="objs">${objs(a, emo, b)}</div>`,
+        html: `<div class="eq">${a} − ${b} = ?</div>${pics}`,
         say: `${a} 빼기 ${b}는?`,
-        choices: numChoices(s, 0, 10),
+        choices: numChoices(s, 0, lv === 4 ? 99 : 18),
         answer: s,
-        onRight: `${a} 빼기 ${b}는 ${s}! 잘했어요!`,
+        onRight: `${a} 빼기 ${b}는 ${s}!`,
       };
     },
   },
   {
-    id: 'ten', name: '10 만들기', emo: '🔟', hint: '모아서 10',
-    make() {
-      const a = rand(1, 9), s = 10 - a, emo = pick(THINGS);
+    id: 'ten', name: '모으기와 가르기', emo: '🔟',
+    levels: ['그림 보고 10 만들기', '10 가르기', '20까지 모으기'],
+    make(lv) {
+      const emo = pick(THINGS);
+      if (lv === 1) {
+        const a = rand(1, 9), s = 10 - a;
+        return {
+          html: `<div class="eq">${a} + ? = 10</div>
+                 <div class="objs">${objs(a, emo)}<span class="gap"></span>${'<span>❔</span>'.repeat(s)}</div>`,
+          say: `${a}에 몇을 더하면 10이 될까요?`,
+          choices: numChoices(s, 1, 9), answer: s, onRight: `${a} 더하기 ${s}는 10!`,
+        };
+      }
+      if (lv === 2) {
+        const a = rand(1, 9), s = 10 - a;
+        return {
+          html: `<div class="ask">10을 둘로 갈라요</div>
+                 <div class="bond"><div class="top">10</div><div class="kids"><span>${a}</span><span>?</span></div></div>`,
+          say: `10은 ${a}와 몇으로 가를 수 있을까요?`,
+          choices: numChoices(s, 1, 9), answer: s, onRight: `10은 ${a}와 ${s}!`,
+        };
+      }
+      const t = rand(11, 18), a = rand(t - 9, 9), s = t - a;
       return {
-        html: `<div class="eq">${a} + ? = 10</div>
-               <div class="objs">${objs(a, emo)}<span class="gap"></span>${'<span>❔</span>'.repeat(s)}</div>`,
-        say: `${a}에 몇을 더하면 10이 될까요?`,
-        choices: numChoices(s, 1, 9),
-        answer: s,
-        onRight: `${a} 더하기 ${s}는 10! 잘했어요!`,
+        html: `<div class="ask">두 수를 모아요</div>
+               <div class="bond"><div class="top">${t}</div><div class="kids"><span>${a}</span><span>?</span></div></div>`,
+        say: `${a}와 몇을 모으면 ${t}가 될까요?`,
+        choices: numChoices(s, 1, 9), answer: s, onRight: `${a}와 ${s}를 모으면 ${t}!`,
       };
     },
   },
   {
-    id: 'compare', name: '크기 비교', emo: '⚖️', hint: '더 큰 수, 더 작은 수',
-    make() {
-      const a = rand(1, 20);
-      let b = rand(1, 20);
-      while (b === a) b = rand(1, 20);
+    id: 'compare', name: '크기 비교', emo: '⚖️',
+    levels: ['10까지', '20까지', '50까지', '100까지'],
+    make(lv) {
+      const max = [10, 20, 50, 100][lv - 1];
+      const a = rand(1, max);
+      let b = rand(1, max);
+      while (b === a) b = rand(1, max);
       const big = Math.random() < 0.6;
       const ans = big ? Math.max(a, b) : Math.min(a, b);
       const word = big ? '더 큰' : '더 작은';
@@ -101,29 +135,39 @@ const modes = [
         choices: [a, b].map(v => ({ label: v, value: v })),
         answer: ans,
         layout: 'two',
-        onRight: `${ans}! 잘했어요!`,
+        onRight: `${ans}!`,
       };
     },
   },
   {
-    id: 'next', name: '다음 수', emo: '🐾', hint: '수의 순서',
-    make() {
-      const start = rand(1, 16), gapAt = rand(1, 3);
-      const seq = [start, start + 1, start + 2, start + 3];
-      const ans = seq[gapAt];
+    id: 'next', name: '수의 순서', emo: '🐾',
+    levels: ['10까지 세기', '20까지 세기', '거꾸로 세기', '뛰어 세기 (2, 5, 10씩)'],
+    make(lv) {
+      let step = 1, startN;
+      if (lv === 1) startN = rand(1, 7);
+      else if (lv === 2) startN = rand(8, 17);
+      else if (lv === 3) { step = -1; startN = rand(5, 20); }
+      else { step = pick([2, 5, 10]); startN = step * rand(1, step === 10 ? 6 : step === 5 ? 15 : 40); }
+      const seq = [0, 1, 2, 3].map(i => startN + i * step);
+      const gapAt = rand(1, 3), ans = seq[gapAt];
       const shown = seq.map((v, i) => (i === gapAt ? '?' : v)).join(', ');
+      const how = lv === 3 ? ' (거꾸로)' : lv === 4 ? ` (${step}씩)` : '';
+      const lo = Math.max(0, ans - (lv === 4 ? step * 3 : 4)), hi = ans + (lv === 4 ? step * 3 : 4);
+      const opts = lv === 4
+        ? shuffle([ans, ...shuffle([ans - step, ans + step, ans + 1, ans - 1, ans + step * 2].filter(v => v > 0 && v !== ans)).slice(0, 3)])
+        : shuffle([ans, ...near(ans, lo, hi)]);
       return {
-        html: `<div class="ask">빈칸에 들어갈 수는?</div><div class="eq">${shown}</div>`,
+        html: `<div class="ask">빈칸에 들어갈 수는?${how}</div><div class="eq">${shown}</div>`,
         say: '빈칸에 들어갈 수는 무엇일까요?',
-        choices: numChoices(ans, 1, 20),
+        choices: opts.map(v => ({ label: v, value: v })),
         answer: ans,
-        onRight: `${ans}! 잘했어요!`,
+        onRight: `${ans}!`,
       };
     },
   },
 ];
 
-setupGame({ modes, cheerEmojis: ['⭐', '🎉', '🍎', '🌟', '🎈'] });
+setupGame({ page: 'math', pageName: '수학 놀이', modes, cheerEmojis: ['⭐', '🎉', '🍎', '🌟', '🎈'] });
 </script>
 </body>
 </html>

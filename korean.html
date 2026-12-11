@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>한글 놀이 | 1학년 놀이터</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="index.html">🏠 처음</a>
+  <h1>🔤 한글 놀이</h1>
+  <button id="sound">🔊 소리</button>
+</header>
+<main></main>
+<footer>정답을 누르면 다음 문제로 넘어가요</footer>
+<script src="game.js"></script>
+<script>
+// 그림 하나에 뜻이 하나인 낱말만 골랐습니다.
+const WORDS = [
+  ['사과', '🍎'], ['바나나', '🍌'], ['포도', '🍇'], ['딸기', '🍓'], ['수박', '🍉'],
+  ['우유', '🥛'], ['나무', '🌳'], ['고양이', '🐱'], ['강아지', '🐶'], ['토끼', '🐰'],
+  ['오리', '🦆'], ['기차', '🚂'], ['자동차', '🚗'], ['비행기', '✈️'], ['우산', '☂️'],
+  ['모자', '🧢'], ['시계', '⏰'], ['연필', '✏️'], ['가방', '🎒'], ['꽃', '🌸'],
+  ['해', '☀️'], ['달', '🌙'], ['별', '⭐'], ['물고기', '🐟'], ['거북이', '🐢'],
+  ['사자', '🦁'], ['호랑이', '🐯'], ['돼지', '🐷'], ['닭', '🐔'], ['버스', '🚌'],
+  ['양말', '🧦'], ['바지', '👖'], ['피자', '🍕'], ['빵', '🍞'], ['케이크', '🎂'],
+  ['당근', '🥕'], ['옥수수', '🌽'], ['감자', '🥔'], ['토마토', '🍅'], ['의자', '🪑'],
+  ['책', '📚'], ['편지', '✉️'], ['나비', '🦋'], ['개미', '🐜'], ['코끼리', '🐘'],
+  ['기린', '🦒'], ['원숭이', '🐒'], ['곰', '🐻'], ['펭귄', '🐧'], ['문어', '🐙'],
+  ['고래', '🐳'], ['우주선', '🚀'], ['눈사람', '⛄'], ['풍선', '🎈'], ['선물', '🎁'],
+];
+
+function others(word, k) {
+  return shuffle(WORDS.filter(w => w[0] !== word[0])).slice(0, k);
+}
+
+// 받침 없는 글자 만들기: 첫소리 + 가운데소리
+const CHO = [['ㄱ', 0], ['ㄴ', 2], ['ㄷ', 3], ['ㄹ', 5], ['ㅁ', 6], ['ㅂ', 7], ['ㅅ', 9],
+             ['ㅇ', 11], ['ㅈ', 12], ['ㅊ', 14], ['ㅋ', 15], ['ㅌ', 16], ['ㅍ', 17], ['ㅎ', 18]];
+const JUNG = [['ㅏ', 0], ['ㅑ', 2], ['ㅓ', 4], ['ㅕ', 6], ['ㅗ', 8], ['ㅛ', 12],
+              ['ㅜ', 13], ['ㅠ', 17], ['ㅡ', 18], ['ㅣ', 20]];
+const syl = (c, j) => String.fromCharCode(0xAC00 + (c * 21 + j) * 28);
+
+const modes = [
+  {
+    id: 'pic2word', name: '그림 보고 낱말', emo: '🖼️', hint: '알맞은 낱말 고르기',
+    make() {
+      const w = pick(WORDS);
+      const ch = shuffle([w, ...others(w, 2)]);
+      return {
+        html: `<div class="ask">이것은 무엇일까요?</div><div class="pic">${w[1]}</div>`,
+        say: '이것은 무엇일까요?',
+        choices: ch.map(x => ({ label: x[0], value: x[0] })),
+        answer: w[0],
+        layout: 'words',
+        onRight: `${w[0]}! 잘했어요!`,
+      };
+    },
+  },
+  {
+    id: 'word2pic', name: '낱말 읽고 그림', emo: '📖', hint: '읽고 그림 찾기',
+    make() {
+      const w = pick(WORDS);
+      const ch = shuffle([w, ...others(w, 3)]);
+      return {
+        html: `<div class="ask">낱말을 읽고 그림을 찾아요</div><div class="word">${w[0]}</div>`,
+        say: '',
+        choices: ch.map(x => ({ label: x[1], value: x[0] })),
+        answer: w[0],
+        layout: 'pics',
+        onRight: `${w[0]}! 잘 읽었어요!`,
+      };
+    },
+  },
+  {
+    id: 'first', name: '첫 글자 찾기', emo: '🔍', hint: '낱말의 첫 글자',
+    make() {
+      const w = pick(WORDS.filter(x => x[0].length >= 2));
+      const first = w[0][0];
+      const pool = shuffle([...new Set(WORDS.map(x => x[0][0]))].filter(c => c !== first)).slice(0, 3);
+      return {
+        html: `<div class="ask">첫 글자는 무엇일까요?</div><div class="pic">${w[1]}</div>
+               <div class="word">? ${'○'.repeat(w[0].length - 1)}</div>`,
+        say: `${w[0]}의 첫 글자는 무엇일까요?`,
+        choices: shuffle([first, ...pool]).map(c => ({ label: c, value: c })),
+        answer: first,
+        onRight: `${first}! ${w[0]}! 잘했어요!`,
+      };
+    },
+  },
+  {
+    id: 'make', name: '글자 만들기', emo: '🧩', hint: 'ㄱ + ㅏ = 가',
+    make() {
+      const c = pick(CHO), j = pick(JUNG);
+      const ans = syl(c[1], j[1]);
+      const set = new Set([ans]);
+      // 헷갈리기 쉬운 오답: 같은 첫소리 다른 모음, 다른 첫소리 같은 모음
+      while (set.size < 4) {
+        const r = Math.random();
+        const cc = r < 0.5 ? c : pick(CHO);
+        const jj = r < 0.5 ? pick(JUNG) : (Math.random() < 0.7 ? j : pick(JUNG));
+        set.add(syl(cc[1], jj[1]));
+      }
+      return {
+        html: `<div class="ask">합치면 어떤 글자가 될까요?</div>
+               <div class="eq">${c[0]} + ${j[0]} = ?</div>`,
+        say: '합치면 어떤 글자가 될까요?',
+        choices: shuffle([...set]).map(s => ({ label: s, value: s })),
+        answer: ans,
+        onRight: `${ans}! 잘했어요!`,
+      };
+    },
+  },
+];
+
+setupGame({ modes, cheerEmojis: ['⭐', '🎉', '📚', '🌟', '✏️'] });
+</script>
+</body>
+</html>

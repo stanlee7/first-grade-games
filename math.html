@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>수학 놀이 | 1학년 놀이터</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="index.html">🏠 처음</a>
+  <h1>🔢 수학 놀이</h1>
+  <button id="sound">🔊 소리</button>
+</header>
+<main></main>
+<footer>정답을 누르면 다음 문제로 넘어가요</footer>
+<script src="game.js"></script>
+<script>
+const THINGS = ['🍎', '🍓', '🐟', '🌟', '🎈', '🐥', '🍪', '🌼', '🚗', '🐞'];
+
+function objs(n, emo, gone = 0) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    s += `<span class="${i >= n - gone ? 'gone' : ''}">${emo}</span>`;
+  }
+  return s;
+}
+function numChoices(answer, min, max) {
+  return shuffle([answer, ...near(answer, min, max)]).map(v => ({ label: v, value: v }));
+}
+
+const modes = [
+  {
+    id: 'count', name: '세어 보기', emo: '🍎', hint: '몇 개일까요?',
+    make() {
+      const n = rand(1, 10), emo = pick(THINGS);
+      return {
+        html: `<div class="ask">몇 개일까요?</div><div class="objs">${objs(n, emo)}</div>`,
+        say: '몇 개일까요?',
+        choices: numChoices(n, 1, 10),
+        answer: n,
+        onRight: `${n}개! 잘했어요!`,
+      };
+    },
+  },
+  {
+    id: 'add', name: '더하기', emo: '➕', hint: '합이 10까지',
+    make() {
+      const a = rand(1, 8), b = rand(1, 9 - a + 1), emo = pick(THINGS);
+      const s = a + b;
+      return {
+        html: `<div class="eq">${a} + ${b} = ?</div>
+               <div class="objs">${objs(a, emo)}<span class="gap"></span>${objs(b, emo)}</div>`,
+        say: `${a} 더하기 ${b}는?`,
+        choices: numChoices(s, 0, 10),
+        answer: s,
+        onRight: `${a} 더하기 ${b}는 ${s}! 잘했어요!`,
+      };
+    },
+  },
+  {
+    id: 'sub', name: '빼기', emo: '➖', hint: '10까지의 수',
+    make() {
+      const a = rand(2, 10), b = rand(1, a - 1), emo = pick(THINGS);
+      const s = a - b;
+      return {
+        html: `<div class="eq">${a} − ${b} = ?</div><div class="objs">${objs(a, emo, b)}</div>`,
+        say: `${a} 빼기 ${b}는?`,
+        choices: numChoices(s, 0, 10),
+        answer: s,
+        onRight: `${a} 빼기 ${b}는 ${s}! 잘했어요!`,
+      };
+    },
+  },
+  {
+    id: 'ten', name: '10 만들기', emo: '🔟', hint: '모아서 10',
+    make() {
+      const a = rand(1, 9), s = 10 - a, emo = pick(THINGS);
+      return {
+        html: `<div class="eq">${a} + ? = 10</div>
+               <div class="objs">${objs(a, emo)}<span class="gap"></span>${'<span>❔</span>'.repeat(s)}</div>`,
+        say: `${a}에 몇을 더하면 10이 될까요?`,
+        choices: numChoices(s, 1, 9),
+        answer: s,
+        onRight: `${a} 더하기 ${s}는 10! 잘했어요!`,
+      };
+    },
+  },
+  {
+    id: 'compare', name: '크기 비교', emo: '⚖️', hint: '더 큰 수, 더 작은 수',
+    make() {
+      const a = rand(1, 20);
+      let b = rand(1, 20);
+      while (b === a) b = rand(1, 20);
+      const big = Math.random() < 0.6;
+      const ans = big ? Math.max(a, b) : Math.min(a, b);
+      const word = big ? '더 큰' : '더 작은';
+      return {
+        html: `<div class="ask"><b>${word} 수</b>를 골라요</div><div class="pic">${big ? '🐘' : '🐭'}</div>`,
+        say: `${word} 수를 골라요`,
+        choices: [a, b].map(v => ({ label: v, value: v })),
+        answer: ans,
+        layout: 'two',
+        onRight: `${ans}! 잘했어요!`,
+      };
+    },
+  },
+  {
+    id: 'next', name: '다음 수', emo: '🐾', hint: '수의 순서',
+    make() {
+      const start = rand(1, 16), gapAt = rand(1, 3);
+      const seq = [start, start + 1, start + 2, start + 3];
+      const ans = seq[gapAt];
+      const shown = seq.map((v, i) => (i === gapAt ? '?' : v)).join(', ');
+      return {
+        html: `<div class="ask">빈칸에 들어갈 수는?</div><div class="eq">${shown}</div>`,
+        say: '빈칸에 들어갈 수는 무엇일까요?',
+        choices: numChoices(ans, 1, 20),
+        answer: ans,
+        onRight: `${ans}! 잘했어요!`,
+      };
+    },
+  },
+];
+
+setupGame({ modes, cheerEmojis: ['⭐', '🎉', '🍎', '🌟', '🎈'] });
+</script>
+</body>
+</html>
